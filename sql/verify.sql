@@ -37,14 +37,15 @@ BEGIN
     FROM (
         SELECT pay.결제번호
         FROM 결제 pay
-        JOIN 구매 b ON b.결제번호 = pay.결제번호
-        JOIN 상품 p ON p.상품코드 = b.상품코드
+        LEFT JOIN 구매 b ON b.결제번호 = pay.결제번호
+        LEFT JOIN 상품 p ON p.상품코드 = b.상품코드
         GROUP BY pay.결제번호, pay.결제금액
-        HAVING pay.결제금액 <> SUM(p.가격)
+        HAVING COUNT(b.결제번호) = 0
+            OR pay.결제금액 <> SUM(p.가격)
     );
 
     IF 위반건수 <> 0 THEN
-        RAISE_APPLICATION_ERROR(-20003, '상품·결제 금액 정합성 검증 실패');
+        RAISE_APPLICATION_ERROR(-20003, '구매 내역이 없는 결제 또는 상품·결제 금액 불일치');
     END IF;
 
     SELECT COUNT(*)
